@@ -1,0 +1,386 @@
+{
+  "version": "2026-12-04.2",
+  "jobs": [
+    {
+      "name": "产品经理 · 工作流平台",
+      "company": "澄川科技",
+      "city": "上海",
+      "jd": "岗位职责：访谈业务团队，梳理知识访问和审批流程，定义权限模型、产品原型及上线验收指标。\n任职要求：能独立推进 B 端产品迭代，具备权限设计和跨团队协作经验。",
+      "status": "INTERVIEWING",
+      "salary_raw": "20-30K·14薪",
+      "salary": {
+        "type": "range",
+        "currency": "CNY",
+        "period": "month",
+        "min": "2000000",
+        "max": "3000000",
+        "months": 14
+      }
+    },
+    {
+      "name": "后端开发工程师",
+      "company": "松桥数据",
+      "city": "杭州",
+      "jd": "岗位职责：维护 Python API 和数据任务，完善失败重试、监控和运行文档。\n任职要求：熟悉 SQL、接口测试和生产故障定位。",
+      "status": "APPLIED",
+      "salary_raw": "面议"
+    },
+    {
+      "name": "数据产品经理",
+      "company": "明野软件",
+      "city": "深圳",
+      "jd": "聚焦数据质量、指标口径与交付。",
+      "status": "OFFER",
+      "salary_raw": "30-50万/年"
+    },
+    {
+      "name": "前端开发工程师",
+      "company": "湖畔智造",
+      "city": "上海",
+      "jd": "支持面向业务团队的 React 工具。",
+      "status": "SAVED",
+      "salary_raw": "200元/天"
+    },
+    {
+      "name": "业务分析师",
+      "company": "沿江咨询",
+      "city": "广州",
+      "jd": "梳理业务流程、定义验收报告。",
+      "status": "SAVED",
+      "salary_raw": "底薪8K+提成"
+    },
+    {
+      "name": "产品运营",
+      "company": "北岭协作",
+      "city": "成都",
+      "jd": "负责产品培训和客户反馈。",
+      "status": "WITHDRAWN",
+      "salary_raw": null
+    },
+    {
+      "name": "质量工程师",
+      "company": "山栖网络",
+      "city": "杭州",
+      "jd": "维护端到端测试和发布资格。",
+      "status": "ACCEPTED",
+      "salary_raw": "最高25K"
+    },
+    {
+      "name": "AI 产品经理",
+      "company": "澄川科技",
+      "city": "上海",
+      "jd": "岗位职责：主导 AI 知识检索和运营工作流产品，设计验收指标，与研发合作完成灰度交付。\n任职要求：具备 3–5 年产品经验，熟悉检索评测、权限设计及跨职能协作。",
+      "status": "SAVED",
+      "salary_raw": "20-30K·14薪"
+    },
+    {
+      "name": "数据治理顾问",
+      "company": "松桥数据",
+      "city": "杭州",
+      "jd": "制定数据字典和指标治理流程。",
+      "status": "SAVED",
+      "salary_raw": "面议"
+    },
+    {
+      "name": "技术写作实习生",
+      "company": "北岭协作",
+      "city": "成都",
+      "jd": "完善集成指南与操作示例。",
+      "status": "SAVED",
+      "salary_raw": "30-50万/年"
+    },
+    {
+      "name": "用户研究员",
+      "company": "白榆设计",
+      "city": "北京",
+      "jd": "访谈后台用户并复核关键流程。",
+      "status": "SAVED",
+      "salary_raw": "200元/天"
+    },
+    {
+      "name": "移动端工程师",
+      "company": "听潮互联",
+      "city": "杭州",
+      "jd": "开发仓储盘点移动端。",
+      "status": "SAVED",
+      "salary_raw": "底薪8K+提成"
+    },
+    {
+      "name": "招聘系统产品经理",
+      "company": "知野人事",
+      "city": "深圳",
+      "jd": "维护岗位及候选流程。",
+      "status": "SAVED",
+      "salary_raw": null
+    },
+    {
+      "name": "平台产品经理",
+      "company": "星岸物流",
+      "city": "上海",
+      "jd": "梳理物流履约工具。",
+      "status": "APPLIED",
+      "salary_raw": "最高25K"
+    },
+    {
+      "name": "交互设计师",
+      "company": "白榆设计",
+      "city": "北京",
+      "jd": "负责设计系统与键盘交互。",
+      "status": "APPLIED",
+      "salary_raw": "20-30K·14薪"
+    },
+    {
+      "name": "全栈工程师",
+      "company": "听潮互联",
+      "city": "杭州",
+      "jd": "负责订单查询和告警页面。",
+      "status": "APPLIED",
+      "salary_raw": "面议"
+    },
+    {
+      "name": "数据分析师",
+      "company": "明野软件",
+      "city": "深圳",
+      "jd": "建立数据质量看板。",
+      "status": "APPLIED",
+      "salary_raw": "30-50万/年"
+    },
+    {
+      "name": "实施顾问",
+      "company": "沿江咨询",
+      "city": "广州",
+      "jd": "推动需求清单落地。",
+      "status": "APPLIED",
+      "salary_raw": "200元/天"
+    },
+    {
+      "name": "后端工程师 · 接口平台",
+      "company": "槐序工坊",
+      "city": "南京",
+      "jd": "建设内部 API 平台。",
+      "status": "APPLIED",
+      "salary_raw": "底薪8K+提成"
+    },
+    {
+      "name": "FDE 工程师",
+      "company": "湖畔智造",
+      "city": "上海",
+      "jd": "岗位职责：与客户梳理场景，在真实项目中完成数据接入、验证和交付。\n任职要求：熟悉 Python、API 集成和故障排查。",
+      "status": "INTERVIEWING",
+      "salary_raw": null
+    },
+    {
+      "name": "系统测试工程师",
+      "company": "山栖网络",
+      "city": "杭州",
+      "jd": "设计跨服务回归用例。",
+      "status": "INTERVIEWING",
+      "salary_raw": "最高25K"
+    },
+    {
+      "name": "行业产品经理",
+      "company": "知野人事",
+      "city": "深圳",
+      "jd": "设计组织信息和岗位管理。",
+      "status": "INTERVIEWING",
+      "salary_raw": "20-30K·14薪"
+    },
+    {
+      "name": "AI 应用工程师",
+      "company": "星岸物流",
+      "city": "上海",
+      "jd": "岗位职责：实现可观测的 AI 应用与评测链路，推进功能上线。\n任职要求：熟悉模型服务、结构化输出和日志分析。",
+      "status": "INTERVIEWING",
+      "salary_raw": "面议"
+    },
+    {
+      "name": "研发效率工程师",
+      "company": "槐序工坊",
+      "city": "南京",
+      "jd": "维护发布工具和流水线。",
+      "status": "OFFER",
+      "salary_raw": "30-50万/年"
+    },
+    {
+      "name": "客户成功经理",
+      "company": "北岭协作",
+      "city": "成都",
+      "jd": "推进客户培训和使用验收。",
+      "status": "OFFER",
+      "salary_raw": "200元/天"
+    },
+    {
+      "name": "自动化运维工程师",
+      "company": "山栖网络",
+      "city": "杭州",
+      "jd": "维护部署和运行监控。",
+      "status": "WITHDRAWN",
+      "salary_raw": "底薪8K+提成"
+    },
+    {
+      "name": "增长产品经理",
+      "company": "澄川科技",
+      "city": "上海",
+      "jd": "验证转化路径及数据指标。",
+      "status": "REJECTED",
+      "salary_raw": null
+    },
+    {
+      "name": "BI 分析师",
+      "company": "松桥数据",
+      "city": "杭州",
+      "jd": "为业务复盘提供数据口径。",
+      "status": "REJECTED",
+      "salary_raw": "最高25K"
+    },
+    {
+      "name": "视觉设计师",
+      "company": "白榆设计",
+      "city": "北京",
+      "jd": "建立品牌图形体系。",
+      "status": "REJECTED",
+      "salary_raw": "20-30K·14薪"
+    },
+    {
+      "name": "技术支持工程师",
+      "company": "听潮互联",
+      "city": "杭州",
+      "jd": "分析企业客户工单。",
+      "status": "REJECTED",
+      "salary_raw": "面议"
+    }
+  ],
+  "interviews": [
+    [
+      0,
+      1,
+      {
+        "execution": "COMPLETED",
+        "actual_day": -3,
+        "result": "PASSED",
+        "questions": "怎样处理业务版本冲突？",
+        "review": "补充独立数据库连接的验证。"
+      }
+    ],
+    [
+      0,
+      2,
+      {
+        "scheduled_day": 1,
+        "scheduled_hour": 2
+      }
+    ],
+    [
+      1,
+      1,
+      {}
+    ],
+    [
+      2,
+      2,
+      {
+        "scheduled_day": 2,
+        "scheduled_hour": 1
+      }
+    ],
+    [
+      19,
+      1,
+      {
+        "execution": "COMPLETED",
+        "actual_day": -3,
+        "result": "PASSED",
+        "review": "梳理项目背景、个人职责和交付结果。"
+      }
+    ],
+    [
+      20,
+      1,
+      {
+        "execution": "COMPLETED",
+        "actual_day": -3,
+        "result": "PASSED",
+        "review": "梳理项目背景、个人职责和交付结果。"
+      }
+    ],
+    [
+      21,
+      1,
+      {
+        "execution": "COMPLETED",
+        "actual_day": -3,
+        "result": "PASSED",
+        "review": "梳理项目背景、个人职责和交付结果。"
+      }
+    ],
+    [
+      22,
+      1,
+      {
+        "execution": "COMPLETED",
+        "actual_day": -3,
+        "result": "PASSED",
+        "review": "梳理项目背景、个人职责和交付结果。"
+      }
+    ],
+    [
+      26,
+      2,
+      {
+        "execution": "COMPLETED",
+        "actual_day": -3,
+        "result": "FAILED",
+        "questions": "如何衡量产品从试点到上线的收益？",
+        "review": "下次区分先验目标、真实基线和对照数据。"
+      }
+    ],
+    [
+      19,
+      2,
+      {
+        "scheduled_day": 4
+      }
+    ],
+    [
+      20,
+      2,
+      {
+        "scheduled_day": 1
+      }
+    ],
+    [
+      21,
+      2,
+      {
+        "scheduled_day": 2
+      }
+    ],
+    [
+      22,
+      2,
+      {
+        "scheduled_day": 3
+      }
+    ],
+    [
+      24,
+      1,
+      {
+        "scheduled_day": -1
+      }
+    ],
+    [
+      25,
+      1,
+      {
+        "scheduled_day": 3,
+        "cancel": true
+      }
+    ],
+    [
+      26,
+      1,
+      {}
+    ]
+  ]
+}

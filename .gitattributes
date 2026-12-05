@@ -1,0 +1,6 @@
+* text=auto
+docs/** -text
+AGENTS.md -text
+CLAUDE.md -text
+HANDOFF.md -text
+DEVELOPMENT_KICKOFF_PROMPT.md -text
