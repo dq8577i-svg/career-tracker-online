@@ -10,13 +10,14 @@ from alembic import command
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.pool import NullPool
 
 
 ROOT = Path(__file__).resolve().parents[3]
 BUSY_TIMEOUT_MS = 3000
 DB_NAME = "career.sqlite3"
+POSTGRES_REVISION = "online_0001"
 
 
 def data_directory(value: str | None, isolated: bool) -> Path:
@@ -115,6 +116,18 @@ def make_engine(path: Path):
     return engine
 
 
+def execute_sql(connection, statement, parameters=()):
+    """Bind positional values in trusted SQL shared by the two drivers."""
+    if connection.dialect.name == "sqlite" or not parameters:
+        return connection.exec_driver_sql(statement, parameters)
+    pieces = statement.split("?")
+    if len(pieces) != len(parameters) + 1:
+        raise ValueError("SQL placeholder count does not match parameters")
+    bindings = {f"value_{index}": value for index, value in enumerate(parameters)}
+    sql = "".join(piece + f":value_{index}" for index, piece in enumerate(pieces[:-1])) + pieces[-1]
+    return connection.execute(text(sql), bindings)
+
+
 @contextmanager
 def write_transaction(engine):
     with engine.connect().execution_options(write=True) as connection, connection.begin():
@@ -146,7 +159,8 @@ def expected_schema(revision="head"):
 
 
 def schema_is_current(connection) -> bool:
-    head = ScriptDirectory.from_config(migration_config()).get_current_head()
+    head = (POSTGRES_REVISION if connection.dialect.name == "postgresql"
+            else ScriptDirectory.from_config(migration_config()).get_current_head())
     return MigrationContext.configure(connection).get_current_heads() == (head,)
 
 

@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import Field
 
 from src.app.errors import DomainError
-from src.infrastructure.database.runtime import write_transaction
+from src.infrastructure.database.runtime import execute_sql, write_transaction
 from src.modules.auth import service
 from src.modules.jobs.models import Input
 
@@ -69,15 +69,18 @@ def limited(request, retry):
 @router.get("/availability")
 def availability(request: Request):
     with request.app.state.engine.connect() as connection:
-        setup, demo = connection.exec_driver_sql(
+        setup, demo = execute_sql(
+        connection,
             "SELECT NOT EXISTS(SELECT 1 FROM user_account), "
             "EXISTS(SELECT 1 FROM user_account WHERE kind='DEMO' AND is_active=1)"
         ).one()
-    return {"setup_available": bool(setup), "demo_available": bool(demo), "mode": "local"}
+    return {"setup_available": bool(setup) and not request.app.state.online_demo, "demo_available": bool(demo), "mode": "local"}
 
 
 @router.post("/setup", status_code=201)
 def setup(body: Setup, request: Request):
+    if request.app.state.online_demo:
+        raise DomainError(404, "NOT_FOUND", "Setup is disabled for the online demo")
     username = body.username.strip().lower()
     if not re.fullmatch(r"[a-z0-9._-]{3,32}", username):
         raise DomainError(422, "VALIDATION_ERROR", "请检查输入字段与格式")
@@ -99,6 +102,8 @@ def setup(body: Setup, request: Request):
 
 @router.post("/login")
 def login(body: Login, request: Request):
+    if request.app.state.online_demo and body.mode != "DEMO":
+        raise DomainError(401, "INVALID_CREDENTIALS", "Use a provisioned demo account")
     with write_transaction(request.app.state.engine) as connection:
         now = clock(request)
         raw, retry = service.login(connection, body.username.strip().lower(), body.password, body.mode,
@@ -109,7 +114,7 @@ def login(body: Login, request: Request):
     if principal is None:
         raise DomainError(401, "INVALID_CREDENTIALS", "用户名或密码错误")
     response = JSONResponse(projection(principal))
-    response.set_cookie(request.app.state.auth_cookie_name, raw, max_age=service.ABSOLUTE, httponly=True, samesite="lax")
+    response.set_cookie(request.app.state.auth_cookie_name, raw, max_age=service.ABSOLUTE, httponly=True, samesite="lax", secure=request.app.state.secure_cookies)
     return response
 
 
@@ -128,7 +133,7 @@ def logout(request: Request):
             identity(request, connection, protect=True)
             service.revoke(connection, raw, clock(request))
     response = Response(status_code=204)
-    response.delete_cookie(request.app.state.auth_cookie_name, httponly=True, samesite="lax")
+    response.delete_cookie(request.app.state.auth_cookie_name, httponly=True, samesite="lax", secure=request.app.state.secure_cookies)
     return response
 
 
@@ -143,10 +148,10 @@ def change_password(body: PasswordChange, request: Request):
         retry = service.failure_wait(connection, bucket, address, now)
         if retry is not None:
             return limited(request, retry)
-        encoded = connection.exec_driver_sql("SELECT password_hash FROM user_account WHERE id=?", (principal.user_id,)).scalar_one()
+        encoded = execute_sql(connection, "SELECT password_hash FROM user_account WHERE id=?", (principal.user_id,)).scalar_one()
         matches = service.valid_password(encoded, body.current_password)
         if matches:
-            connection.exec_driver_sql("UPDATE user_account SET password_hash=? WHERE id=?",
+            execute_sql(connection, "UPDATE user_account SET password_hash=? WHERE id=?",
                                        (service.HASHER.hash(body.new_password), principal.user_id))
             service.revoke_account(connection, principal.user_id, now)
         else:
@@ -154,5 +159,5 @@ def change_password(body: PasswordChange, request: Request):
     if not matches:
         raise DomainError(401, "INVALID_CREDENTIALS", "用户名或密码错误")
     response = Response(status_code=204)
-    response.delete_cookie(request.app.state.auth_cookie_name, httponly=True, samesite="lax")
+    response.delete_cookie(request.app.state.auth_cookie_name, httponly=True, samesite="lax", secure=request.app.state.secure_cookies)
     return response

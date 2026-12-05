@@ -93,7 +93,10 @@ def job_query_scope(connection, filters):
             conditions.append(job.c[attribute] == value)
     if filters.status is not None:
         conditions.append(job.c.status == filters.status)
-    return joined, conditions, (ORDERING[filters.sort], job.c.id)
+    ordering = ORDERING[filters.sort]
+    if filters.sort == "name_asc" and connection.dialect.name == "postgresql":
+        ordering = func.translate(job.c.name, "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz").collate("C").asc()
+    return joined, conditions, (ordering, job.c.id)
 
 
 def list_jobs(connection, filters):

@@ -5,7 +5,7 @@ import json
 from sqlalchemy import select
 
 from src.app.errors import DomainError
-from src.infrastructure.database.runtime import write_transaction
+from src.infrastructure.database.runtime import execute_sql, write_transaction
 from src.infrastructure.database.tables import owner, receipt
 
 
@@ -24,7 +24,7 @@ def perform_write(engine, key, action, payload, version, resource_type, http_sta
             if prior["fingerprint"] != fingerprint:
                 raise DomainError(409, "KEY_REUSED", "此请求标识已用于另一项操作")
             return prior["http_status"], json.loads(prior["response_snapshot"])
-        if connection.exec_driver_sql("SELECT 1 FROM legacy_operation_receipt WHERE owner_id=? AND key=?", (account, key)).first():
+        if execute_sql(connection, "SELECT 1 FROM legacy_operation_receipt WHERE owner_id=? AND key=?", (account, key)).first():
             raise DomainError(409, "KEY_REUSED", "旧版请求标识需重新生成")
         now = utc_now()
         result = mutate(connection, now)

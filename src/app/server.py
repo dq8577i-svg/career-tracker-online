@@ -1,9 +1,11 @@
 from contextlib import asynccontextmanager
+from hmac import digest
 import logging
 from pathlib import Path
 from secrets import token_bytes
 import sqlite3
 from time import perf_counter
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
@@ -36,9 +38,30 @@ def error_response(request, status, code, message, **extra):
     }, status_code=status)
 
 
-def create_app(directory: Path, port: int, development: bool = False):
+def create_app(directory: Path | None, port: int, development: bool = False, *,
+               public_origin: str | None = None, signing_key: bytes | None = None, online_engine=None):
+    hosts = {f"127.0.0.1:{port}"}
+    if development:
+        hosts.add("127.0.0.1:5173")
+
+    if public_origin is not None:
+        parsed = urlsplit(public_origin)
+        if (development or parsed.scheme != "https" or not parsed.hostname
+                or parsed.username is not None or public_origin != f"https://{parsed.netloc}"
+                or "," in parsed.netloc or any(char.isspace() for char in parsed.netloc)):
+            raise ValueError("Public origin must be a single HTTPS origin")
+        if signing_key is None or len(signing_key) < 32:
+            raise ValueError("Public mode requires a stable signing key of at least 32 bytes")
+        hosts = {parsed.netloc}
+
+    if online_engine is not None and public_origin is None:
+        raise ValueError("Online database requires an HTTPS public origin")
+
     @asynccontextmanager
     async def lifespan(app):
+        if online_engine is not None:
+            yield
+            return
         path = database_path(directory)
         if not path.is_file():
             raise RuntimeError("请先显式初始化并迁移数据库")
@@ -54,14 +77,15 @@ def create_app(directory: Path, port: int, development: bool = False):
                 engine.dispose()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.confirmation_secret = token_bytes(32)
-    app.state.export_secret = token_bytes(32)
-    app.state.auth_secret = token_bytes(32)
+    if online_engine is not None:
+        app.state.engine = online_engine
+    app.state.online_demo = online_engine is not None
+    app.state.confirmation_secret = token_bytes(32) if signing_key is None else digest(signing_key, b"confirmation", "sha256")
+    app.state.export_secret = token_bytes(32) if signing_key is None else digest(signing_key, b"export", "sha256")
+    app.state.auth_secret = token_bytes(32) if signing_key is None else digest(signing_key, b"auth", "sha256")
     app.state.auth_clock = now_seconds
-    app.state.auth_cookie_name = f"career_session_{port}"
-    hosts = {f"127.0.0.1:{port}"}
-    if development:
-        hosts.add("127.0.0.1:5173")
+    app.state.secure_cookies = public_origin is not None
+    app.state.auth_cookie_name = "__Host-career_session" if public_origin else f"career_session_{port}"
 
     @app.middleware("http")
     async def local_requests(request: Request, call_next):
@@ -73,7 +97,7 @@ def create_app(directory: Path, port: int, development: bool = False):
         content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
         if host not in hosts:
             response = error_response(request, 400, "MALFORMED_REQUEST", "无效的访问地址")
-        elif write and (origin != f"http://{host}" or request.headers.get("sec-fetch-site") == "cross-site"):
+        elif write and (origin != (public_origin or f"http://{host}") or request.headers.get("sec-fetch-site") == "cross-site"):
             response = error_response(request, 403, "INVALID_ORIGIN", "请求来源无效")
         elif write and content_type != "application/json":
             response = error_response(request, 400, "MALFORMED_REQUEST", "需要 JSON 请求")
@@ -125,7 +149,7 @@ def create_app(directory: Path, port: int, development: bool = False):
     async def database_error(request, error):
         if isinstance(error, OperationalError):
             code = getattr(error.orig, "sqlite_errorcode", 0) or 0
-            if code & 255 in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
+            if code & 255 in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED} or getattr(error.orig, "sqlstate", None) == "55P03":
                 return error_response(request, 503, "DB_BUSY", "数据库暂忙，可沿用原请求重试")
             return error_response(request, 503, "UNAVAILABLE", "数据库暂不可用")
         return error_response(request, 500, "INTERNAL_ERROR", "保存失败，请重试")
@@ -135,7 +159,7 @@ def create_app(directory: Path, port: int, development: bool = False):
         try:
             with app.state.engine.connect() as connection:
                 ready = schema_is_current(connection)
-        except SQLAlchemyError:
+        except (SQLAlchemyError, DomainError):
             ready = False
         if not ready:
             return JSONResponse({"status": "unavailable"}, 503)

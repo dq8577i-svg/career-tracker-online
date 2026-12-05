@@ -1,0 +1,12 @@
+.env
+.env.*
+.venv
+node_modules
+dist
+backups
+instance
+*.sqlite*
+*.db*
+*.log
+test-results
+playwright-report

@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 
 from src.infrastructure.database.operations import utc_now
-from src.infrastructure.database.runtime import data_directory, database_path, make_engine, migrate, write_transaction
+from src.infrastructure.database.runtime import execute_sql, data_directory, database_path, make_engine, migrate, write_transaction
 from src.infrastructure.database.tables import job
 from src.modules.auth.service import HASHER, now_seconds, revoke_account
 from src.modules.interviews.routes import create_interview, edit_interview
@@ -19,21 +19,21 @@ from src.modules.jobs.service import archive_job, create_job
 
 
 def seed_account(connection, account, *, reset=False):
-    kind = connection.exec_driver_sql('SELECT kind FROM user_account WHERE id=?', (account,)).scalar_one_or_none()
+    kind = execute_sql(connection, 'SELECT kind FROM user_account WHERE id=?', (account,)).scalar_one_or_none()
     if kind != 'DEMO':
         raise ValueError('目标账户必须是 DEMO')
     source = json.loads(Path(__file__).with_name('demo_seed.json').read_text(encoding='utf-8'))
     version = source['version']
-    installed = connection.exec_driver_sql('SELECT seed_version FROM demo_seed_state WHERE owner_id=?', (account,)).scalars().all()
+    installed = execute_sql(connection, 'SELECT seed_version FROM demo_seed_state WHERE owner_id=?', (account,)).scalars().all()
     if not reset and version in installed:
         return False
-    if not reset and (installed or connection.exec_driver_sql('SELECT 1 FROM company WHERE owner_id=? LIMIT 1', (account,)).first()):
+    if not reset and (installed or execute_sql(connection, 'SELECT 1 FROM company WHERE owner_id=? LIMIT 1', (account,)).first()):
         raise ValueError('账户已有演示数据，请由维护者显式确认重置')
     if reset:
-        connection.exec_driver_sql('DELETE FROM interview WHERE owner_id=?', (account,))
-        connection.exec_driver_sql('DELETE FROM status_history WHERE owner_id=? AND corrects_id IS NOT NULL', (account,))
+        execute_sql(connection, 'DELETE FROM interview WHERE owner_id=?', (account,))
+        execute_sql(connection, 'DELETE FROM status_history WHERE owner_id=? AND corrects_id IS NOT NULL', (account,))
         for table in ('status_history', 'operation_receipt', 'legacy_operation_receipt', 'job', 'company', 'demo_seed_state'):
-            connection.exec_driver_sql(f'DELETE FROM {table} WHERE owner_id=?', (account,))
+            execute_sql(connection, f'DELETE FROM {table} WHERE owner_id=?', (account,))
         revoke_account(connection, account, now_seconds())
 
     connection.execution_options(owner_id=account)
@@ -90,17 +90,18 @@ def seed_account(connection, account, *, reset=False):
                                                      'round': round_number, 'execution': 'SCHEDULED', **options})
         if cancel:
             edit_interview(connection, job_times[position], result['resource_id'], result['version'], {'action': 'cancel'})
-    actual = connection.exec_driver_sql(
+    actual = execute_sql(
+        connection,
         'SELECT status,count(*) FROM job WHERE owner_id=? AND archived_at IS NULL GROUP BY status', (account,),
     ).all()
     expected = dict(zip(('SAVED','APPLIED','INTERVIEWING','OFFER','ACCEPTED','REJECTED','WITHDRAWN'), (8,7,5,3,1,4,2)))
-    counts = tuple(connection.exec_driver_sql(sql, (account,)).scalar_one() for sql in (
+    counts = tuple(execute_sql(connection, sql, (account,)).scalar_one() for sql in (
         'SELECT count(*) FROM company WHERE owner_id=?', 'SELECT count(*) FROM job WHERE owner_id=? AND archived_at IS NOT NULL',
         'SELECT count(*) FROM interview WHERE owner_id=?',
     ))
     if dict(actual) != expected or counts != (12, 1, 16):
         raise ValueError('合成演示数据规模与批准基线不一致')
-    connection.exec_driver_sql('INSERT INTO demo_seed_state VALUES (?,?,?)', (account, version, now))
+    execute_sql(connection, 'INSERT INTO demo_seed_state VALUES (?,?,?)', (account, version, now))
     return True
 
 
@@ -110,7 +111,8 @@ def invite(directory, username, password):
         encoded = HASHER.hash(password)
         with write_transaction(engine) as connection:
             now = now_seconds()
-            account = connection.exec_driver_sql(
+            account = execute_sql(
+        connection,
                 "INSERT INTO user_account(username_key,password_hash,kind,created_at,updated_at) VALUES (?,?,'DEMO',?,?) RETURNING id",
                 (username, encoded, now, now),
             ).scalar_one()
@@ -149,7 +151,7 @@ def main():
             engine = make_engine(database_path(directory))
             try:
                 with write_transaction(engine) as connection:
-                    account = connection.exec_driver_sql('SELECT id FROM user_account WHERE username_key=?', (username,)).scalar_one_or_none()
+                    account = execute_sql(connection, 'SELECT id FROM user_account WHERE username_key=?', (username,)).scalar_one_or_none()
                     seed_account(connection, account, reset=args.action == 'reset')
             finally:
                 engine.dispose()

@@ -1,0 +1,7 @@
+{
+  "framework": "fastapi",
+  "buildCommand": "npm ci --no-audit --no-fund && npm run build",
+  "functions": {
+    "app.py": { "includeFiles": "dist/**" }
+  }
+}
