@@ -1,2 +1,4 @@
 -r requirements.lock
+# Direct online TLS trust dependency, kept in sync with requirements.lock.
+certifi==2026.11.20
 psycopg[binary]==3.3.2

@@ -3,7 +3,9 @@ import os
 import re
 from getpass import getpass
 
+import certifi
 from sqlalchemy import create_engine, event, inspect
+from sqlalchemy.exc import ArgumentError, OperationalError
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 
@@ -18,13 +20,16 @@ WRITE_LOCK = 1634886769
 
 
 def make_postgres_engine(database_url: str, *, bootstrap: bool = False):
-    url = make_url(database_url)
+    try:
+        url = make_url(database_url)
+    except (ArgumentError, ValueError):
+        raise ValueError("Invalid PostgreSQL DATABASE_URL") from None
     if url.drivername not in {"postgres", "postgresql", "postgresql+psycopg"} or not url.host:
         raise ValueError("DATABASE_URL must name a PostgreSQL host")
     url = url.set(drivername="postgresql+psycopg")
     engine = create_engine(
         url, poolclass=NullPool, hide_parameters=True,
-        connect_args={"connect_timeout": 8, "sslmode": "verify-full", "sslrootcert": "system",
+        connect_args={"connect_timeout": 8, "sslmode": "verify-full", "sslrootcert": certifi.where(),
                       "prepare_threshold": None},
     )
 
@@ -96,6 +101,8 @@ def main():
             if args.demo_user:
                 provision_demo(connection, args.demo_user, password)
         print("Online database is ready.")
+    except OperationalError:
+        parser.exit(1, "PostgreSQL connection or operation failed. Check TLS, credentials and database availability.\n")
     finally:
         engine.dispose()
 

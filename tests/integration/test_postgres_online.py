@@ -89,3 +89,42 @@ def test_online_demo_against_postgres(monkeypatch):
         login(other, "reviewer-two")
         assert other.get(f"/api/v1/jobs/{job_id}").status_code == 404
         assert other.get("/api/v1/jobs").json()["total"] == 30
+
+@pytest.mark.parametrize("pooler", ["", "-pooler"])
+def test_postgres_neon_tls_options(monkeypatch, pooler):
+    import certifi
+    from pathlib import Path
+
+    engine = postgres.make_postgres_engine(
+        f"postgresql://demo:synthetic%40password@ep-example{pooler}.example.test/neondb"
+        "?sslmode=require&channel_binding=require"
+    )
+    received = {}
+
+    def connect(**kwargs):
+        received.update(kwargs)
+        raise RuntimeError("stop before contacting a database")
+
+    monkeypatch.setattr(engine.dialect, "connect", connect)
+    try:
+        with pytest.raises(RuntimeError, match="stop before contacting"):
+            engine.connect()
+        assert received["host"] == f"ep-example{pooler}.example.test"
+        assert received["password"] == "synthetic@password"
+        assert received["sslmode"] == "verify-full"
+        assert received["sslrootcert"] == certifi.where()
+        assert Path(received["sslrootcert"]).is_file()
+        assert received["channel_binding"] == "require"
+        assert received["connect_timeout"] == 8
+        assert received["prepare_threshold"] is None
+        assert engine.hide_parameters
+    finally:
+        engine.dispose()
+
+
+def test_invalid_database_url_is_redacted():
+    invalid = "invalid-url-containing-synthetic-password"
+    with pytest.raises(ValueError, match="Invalid PostgreSQL DATABASE_URL") as caught:
+        postgres.make_postgres_engine(invalid)
+    assert invalid not in str(caught.value)
+    assert caught.value.__suppress_context__
